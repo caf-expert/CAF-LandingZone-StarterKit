@@ -1,23 +1,23 @@
 param azskActionGroupName string = 'AzureStarterKitActionGroup'
-param azskActionGroupEmail string 
+param azskActionGroupEmail string
+param azskTags object
+param enableTelemetry bool = false
 
-
-resource azsk_actionGroups_name_resource 'microsoft.insights/actionGroups@2019-06-01' = {
-  name: azskActionGroupName
-  location: 'Global'
-  properties: {
+module actionGroup 'br/public:avm/res/insights/action-group:0.8.0' = {
+  params: {
+    name: azskActionGroupName
     groupShortName: 'azsk-actgrp'
-    enabled: true
+    location: 'global'
+    tags: azskTags
+    enableTelemetry: enableTelemetry
     emailReceivers: [
       {
         name: '${azskActionGroupName}-email'
         emailAddress: azskActionGroupEmail
+        useCommonAlertSchema: true
       }
     ]
-    smsReceivers: []
-    webhookReceivers: []
   }
 }
 
-output azsk_actionGroups_name_resource_id string = azsk_actionGroups_name_resource.id
-
+output azsk_actionGroups_name_resource_id string = actionGroup.outputs.resourceId

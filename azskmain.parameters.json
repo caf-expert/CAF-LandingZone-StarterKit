@@ -1,61 +1,22 @@
 {
-  "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0",
   "parameters": {
-    "azskLocation": {
-      "value": "westeurope"
-    },
-    "azskPrefix": {
-      "value": "azsk"
-    },
-    "azskTags":{
-      "value": {
-        "Deployed_by": "Azure Starter Kit"
-      }
-    },
-    "aszkBudgetName":{
-      "value": "AzureStarterKitBudget"
-    },
-    "azskTimeGrain":{
-      "value": "Monthly"
-    },
-    "azskEmailsForAlert": {
-      "value": [
-        "<yourmail@mail.com>"
-      ]
-    },
-    "azskBudgetAmount": {
-      "value": 150
-    },
-    "azskBudgetStartDate": {
-      "value": "2022-12-01"
-    },
-    "azskBudgetEndDate": {
-      "value": "2025-12-01"
-    },
-    "azskBudgetFirstThreshold": {
-      "value": 80
-    },
-    "azskBudgetSecondThreshold": {
-      "value": 100
-    },
-    "azskActionGroupEmail": {
-      "value": "<yourmaily@mail.com>"
-    },
-    "azskAnomalyAlertEmail": {
-      "value": "<yourmail>@mail.com"
-    },
-    "azskAnomalyAlertDisplayName":{
-      "value": "Azure Starter Kit Anomaly Alert"
-    },
-     "azskAnomalyAlertName": {
-      "value": "AzureStarterKitAnomalyAlert"
-    },
-     "azskAnomalyAlertEmailSubject": {
-      "value": "Azure Starter Kit Anomaly Alert detected"
-    },
-    "azskEnableKeyVault":{
-      "value": true
-    }
+    "azskLocation": { "value": "westeurope" },
+    "azskprefix": { "value": "azsk" },
+    "azskTags": { "value": { "Deployed_by": "Azure Starter Kit" } },
+    "aszkBudgetName": { "value": "AzureStarterKitBudget" },
+    "azskTimeGrain": { "value": "Monthly" },
+    "azskBudgetAmount": { "value": 150 },
+    "azskEmailsForAlert": { "value": ["platform@example.com"] },
+    "azskActionGroupEmail": { "value": "platform@example.com" },
+    "azskAnomalyAlertEmail": { "value": "finops@example.com" },
+    "azskAnomalyAlertName": { "value": "AzureStarterKitAnomalyAlert" },
+    "azskEnablePolicyAssignment": { "value": true },
+    "azskEnableActivityLogExport": { "value": true },
+    "azskEnableActivityLogAlerts": { "value": true },
+    "azskEnableKeyVault": { "value": false },
+    "azskEnableStorageAccount": { "value": false },
+    "azskEnableTelemetry": { "value": false }
   }
 }

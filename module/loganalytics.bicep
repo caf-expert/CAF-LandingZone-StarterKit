@@ -1,20 +1,25 @@
-@description('Name of the Log Analytics Workspace')
 param azskLogAnalyticsName string
-
-@description('Location of the Log Analytics Workspace')
 param azskLogAnalyticsLocation string = resourceGroup().location
-
-@description('Tags to be used for Log Analytics Workspace')
 param azskTags object = {}
+@minValue(30)
+@maxValue(730)
+param retentionInDays int = 30
+param enableTelemetry bool = false
 
-resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
-  name: azskLogAnalyticsName
-  location: azskLogAnalyticsLocation
-  properties: {
-    sku: {
-      name: 'PerGB2018'
+module workspace 'br/public:avm/res/operational-insights/workspace:0.16.2' = {
+  params: {
+    name: azskLogAnalyticsName
+    location: azskLogAnalyticsLocation
+    skuName: 'PerGB2018'
+    dataRetention: retentionInDays
+    features: {
+      disableLocalAuth: true
+      enableLogAccessUsingOnlyResourcePermissions: true
     }
-    retentionInDays: 30
+    forceCmkForQuery: false
+    tags: azskTags
+    enableTelemetry: enableTelemetry
   }
-  tags: azskTags
 }
+
+output resourceId string = workspace.outputs.resourceId

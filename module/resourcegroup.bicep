@@ -1,18 +1,17 @@
 targetScope = 'subscription'
 
-@description('Name of the resource group to be deployed')
-param azskRgName string 
+param azskRgName string
+param azskLocation string
+param azskTags object
+param enableTelemetry bool = false
 
-@description('Location of the resource group to be deployed')
-param azskLocation string = 'Westeurope'
-
-@description('Tags applied to the resource group been deployed')
-param azskTags object 
-
-resource azskRG 'Microsoft.Resources/resourceGroups@2018-05-01' = {
-  name: azskRgName
-  location: azskLocation
-  tags: azskTags
+module rg 'br/public:avm/res/resources/resource-group:0.4.4' = {
+  params: {
+    name: azskRgName
+    location: azskLocation
+    tags: azskTags
+    enableTelemetry: enableTelemetry
+  }
 }
 
-output azskRGName string = azskRG.name
+output azskRGName string = rg.outputs.name

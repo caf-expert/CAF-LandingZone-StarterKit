@@ -1,0 +1,25 @@
+name: Validate baseline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install pinned Bicep CLI
+        shell: pwsh
+        run: |
+          az bicep install --version v0.42.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content $env:GITHUB_PATH (Join-Path (Join-Path $HOME '.azure') 'bin')
+      - name: Compile and check template regressions
+        shell: pwsh
+        run: .\tests\Test-Baseline.ps1

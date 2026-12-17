@@ -1,32 +1,68 @@
-@description('Creates a storage account with the specified name.')
+import { roleAssignment, privateEndpoint } from './types.bicep'
+
 param azskStorageAccountName string
-
-@description('The location of the storage account.')
 param azskLocation string
-
-@description('The SKU name of the storage account.')
 param azskSkuName string = 'Standard_LRS'
-
-@description('The tags to associate with the storage account.')
+@description('Do not inherit the AVM true default: infrastructure encryption cannot be enabled on an existing legacy account.')
+param requireInfrastructureEncryption bool = false
 param azskTags object
+param workspaceResourceId string
+param roleAssignments roleAssignment[] = []
+param privateEndpoints privateEndpoint[] = []
+param allowedIpAddresses string[] = []
+param enableTelemetry bool = false
 
-resource azskStorageAccount 'Microsoft.Storage/storageAccounts@2021-04-01' = {
-  name: '${azskStorageAccountName}${uniqueString(resourceGroup().id)}'
-  location: azskLocation
-  sku: {
-    name: azskSkuName
-  }
-  kind: 'StorageV2'
-  properties: {
-    accessTier: 'Hot'
+module storage 'br/public:avm/res/storage/storage-account:0.33.4' = {
+  params: {
+    name: '${azskStorageAccountName}${uniqueString(resourceGroup().id)}'
+    location: azskLocation
+    kind: 'StorageV2'
+    skuName: azskSkuName
+    requireInfrastructureEncryption: requireInfrastructureEncryption
     minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
     allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
+    defaultToOAuthAuthentication: true
+    publicNetworkAccess: empty(allowedIpAddresses) ? 'Disabled' : 'Enabled'
     networkAcls: {
       defaultAction: 'Deny'
-      bypass: 'AzureServices'
+      bypass: 'None'
+      ipRules: [for ip in allowedIpAddresses: { value: ip, action: 'Allow' }]
       virtualNetworkRules: []
-      ipRules: []
     }
+    roleAssignments: roleAssignments
+    privateEndpoints: [
+      for endpoint in privateEndpoints: {
+        service: 'blob'
+        subnetResourceId: endpoint.subnetResourceId
+        privateDnsZoneGroup: {
+          privateDnsZoneGroupConfigs: map(endpoint.privateDnsZoneResourceIds, zone => {
+            privateDnsZoneResourceId: zone
+          })
+        }
+      }
+    ]
+    blobServices: {
+      deleteRetentionPolicyEnabled: true
+      deleteRetentionPolicyDays: 7
+      containerDeleteRetentionPolicyEnabled: true
+      containerDeleteRetentionPolicyDays: 7
+      diagnosticSettings: [
+        {
+          name: 'azsk-blob-diagnostics'
+          workspaceResourceId: workspaceResourceId
+          logCategoriesAndGroups: [{ categoryGroup: 'allLogs' }]
+          metricCategories: []
+        }
+      ]
+    }
+    fileServices: {}
+    queueServices: {}
+    tableServices: {}
+    tags: azskTags
+    enableTelemetry: enableTelemetry
   }
-  tags: azskTags
 }
+
+output resourceId string = storage.outputs.resourceId

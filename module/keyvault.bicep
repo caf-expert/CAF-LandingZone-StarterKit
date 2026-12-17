@@ -1,21 +1,55 @@
-@description('Name to be used to creates a new key vault.')
+import { roleAssignment, privateEndpoint } from './types.bicep'
+
 param azskKeyVaultName string
-
-@description('region to be used to create a new key vault.')
 param azskLocation string
+param azskTags object
+param workspaceResourceId string
+param roleAssignments roleAssignment[] = []
+param privateEndpoints privateEndpoint[] = []
+param allowedIpAddresses string[] = []
+param enableTelemetry bool = false
 
-resource keyVault 'Microsoft.KeyVault/vaults@2021-04-01-preview' = {
-  name: '${azskKeyVaultName}${uniqueString(resourceGroup().id)}'
-  location: azskLocation
-  properties: {
-    sku: {
-      name: 'standard'
-      family: 'A'
+module keyVault 'br/public:avm/res/key-vault/vault:0.14.0' = {
+  params: {
+    name: '${azskKeyVaultName}${uniqueString(resourceGroup().id)}'
+    location: azskLocation
+    sku: 'standard'
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    softDeleteRetentionInDays: 90
+    enablePurgeProtection: true
+    enableVaultForDeployment: false
+    enableVaultForDiskEncryption: false
+    enableVaultForTemplateDeployment: false
+    publicNetworkAccess: empty(allowedIpAddresses) ? 'Disabled' : 'Enabled'
+    networkAcls: {
+      defaultAction: 'Deny'
+      bypass: 'None'
+      ipRules: [for ip in allowedIpAddresses: { value: ip }]
+      virtualNetworkRules: []
     }
-    tenantId: subscription().tenantId
-    accessPolicies: []
-    enabledForDeployment: true
-    enabledForDiskEncryption: true
-    enabledForTemplateDeployment: true
+    roleAssignments: roleAssignments
+    privateEndpoints: [
+      for endpoint in privateEndpoints: {
+        subnetResourceId: endpoint.subnetResourceId
+        privateDnsZoneGroup: {
+          privateDnsZoneGroupConfigs: map(endpoint.privateDnsZoneResourceIds, zone => {
+            privateDnsZoneResourceId: zone
+          })
+        }
+      }
+    ]
+    diagnosticSettings: [
+      {
+        name: 'azsk-diagnostics'
+        workspaceResourceId: workspaceResourceId
+        logCategoriesAndGroups: [{ categoryGroup: 'audit' }]
+        metricCategories: []
+      }
+    ]
+    tags: azskTags
+    enableTelemetry: enableTelemetry
   }
 }
+
+output resourceId string = keyVault.outputs.resourceId

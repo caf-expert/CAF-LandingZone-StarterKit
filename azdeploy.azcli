@@ -1,25 +1,25 @@
-# Login to Azure with your account
+# PowerShell / Azure CLI examples. Run deliberately, one step at a time.
+# Replace example recipients and review README migration guidance first.
 az login
-
-# See the list of availible Subscriptions
-az account show --output table
-
-$subscriptionID = "your subscription ID"
-
-# Set the scope of the deplyoment
+az account list --output table
+$subscriptionID = '<subscription-id>'
 az account set --subscription $subscriptionID
+$location = 'westeurope'
 
-# start the Azure Landing Zone Starter Kit deployment
-$location = "your preferred location"
+# Local checks do not require Azure credentials.
+.\tests\Test-Baseline.ps1
 
-az deployment sub create --location $location --template-file "azskmain.bicep" --parameters "azskmain.parameters.json" --confirm-with-what-if
+# Copy the example to an ignored local file and edit the copy first.
+Copy-Item .\azskmain.parameters.json .\local.parameters.json
 
-# Deploy the Azure Landing Zone Starter Kit with the new bicepparam file...
+# Inspect changes before deployment; this is not a deployment.
+az deployment sub what-if --name azsk-preview --location $location --template-file .\azskmain.bicep --parameters '@local.parameters.json'
 
-To do this, you need to create a new bicep file with the name azskmain.bicepparam to define the parameters for the deployment. To use this kind of files you need to have the following versions on your system:
+# Run only after approving the preview.
+az deployment sub create --name azsk-baseline --location $location --template-file .\azskmain.bicep --parameters '@local.parameters.json' --confirm-with-what-if
 
-- Azure CLI 2.48.1 or later (check with az --version)
-- Bicep version 0.16.2 or later (chekc with az bicep --version)
-- and you have to configure your bicepconfig.json (see repo for an example)
+# Bicep parameter-file alternative (edit recipients before use).
+# az deployment sub what-if --name azsk-preview --location $location --parameters .\azskmain.bicepparam
 
-az deployment sub create --name "tryStarteKit" --location 'westeurope' --template-file "./azskmain.bicep" --parameters "azskmain.bicepparam" --confirm-with-what-if
+# Stack alternative: detach, never implicitly delete unmanaged resources.
+# az stack sub create --name AzureStarterKitStack --location $location --template-file .\azskmain.bicep --parameters '@local.parameters.json' --deny-settings-mode none --action-on-unmanage detachAll

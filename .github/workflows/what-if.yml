@@ -1,0 +1,49 @@
+name: Preview baseline in Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Protected GitHub environment with Azure OIDC variables
+        required: true
+        type: environment
+      parameter_file:
+        description: Reviewed JSON parameter file in this repository (replace example recipients first)
+        default: azskmain.parameters.json
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Install pinned Bicep CLI
+        shell: pwsh
+        run: |
+          az bicep install --version v0.42.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preview only (never deploy)
+        shell: pwsh
+        env:
+          PARAMETER_FILE: ${{ inputs.parameter_file }}
+          AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:AZURE_LOCATION)) { throw 'Set the AZURE_LOCATION environment variable in GitHub.' }
+          $parameters = Get-Content -Raw -LiteralPath $env:PARAMETER_FILE | ConvertFrom-Json
+          if (($parameters | ConvertTo-Json -Depth 30) -match '@example\.com') { throw 'Replace example email recipients before an Azure preview.' }
+          az deployment sub what-if --name azsk-preview --location $env:AZURE_LOCATION --template-file azskmain.bicep --parameters "@$env:PARAMETER_FILE"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
